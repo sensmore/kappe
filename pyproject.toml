@@ -3,12 +3,11 @@ name = "kappe"
 authors = [{ name = "Marko Bausch" }]
 description = "Kappe is an efficient data migration tool designed to seamlessly convert and split MCAP files."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -32,10 +31,7 @@ dependencies = [
 
 [project.optional-dependencies]
 all = ["kappe[plugin_image, ros1]"]
-plugin_image = [
-    "pillow>=12.3.0; python_version < '3.11'",
-    "pillow>=13.0.0; python_version >= '3.11'",
-]
+plugin_image = ["pillow>=13.0.0"]
 ros1 = ["mcap-ros1-support>=0.6.0"]
 
 [dependency-groups]
@@ -64,7 +60,7 @@ line-length = 100
 
 src = ['src']
 
-target-version = 'py310'
+target-version = 'py311'
 
 [tool.ruff.lint]
 exclude = ['msgs']

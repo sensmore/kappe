@@ -1,7 +1,7 @@
 import logging
 import time
 from collections.abc import Generator, Iterable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -503,7 +503,7 @@ class Converter:
                 data={
                     'input_path': str(self.input_path),
                     'output_path': str(self.output_path),
-                    'date': datetime.now(tz=timezone.utc).isoformat(),
+                    'date': datetime.now(tz=UTC).isoformat(),
                     'version': __version__,
                 },
             )
