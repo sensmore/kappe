@@ -86,7 +86,15 @@ The converted recording is written to `output.mcap`. Other topics keep their nam
 
 For a single input file, specify an output file ending in `.mcap` or an output directory. For a directory of recordings, specify a separate output directory. Kappe skips existing files unless you pass `--overwrite=true`.
 
-> **Warning:** Always use different input and output files. With `--overwrite=true`, writing to the input file can destroy the original recording.
+To update a recording in place, pass the same path twice:
+
+```sh
+kappe convert --config config.yaml --overwrite=true ./input.mcap ./input.mcap
+```
+
+Kappe writes to a temporary file in the destination directory and publishes it only after the writer closes successfully. For in-place conversion, the original stays intact until the new recording replaces it atomically. Allow space for both recordings.
+
+**With `--overwrite=true`, Kappe deletes a separate existing output before processing** to free disk space. If conversion then fails, the input remains intact but the previous output is gone. In a batch, completed files remain converted even if a later file fails.
 
 Run `kappe convert --help` for all options.
 
