@@ -86,7 +86,7 @@ The converted recording is written to `output.mcap`. Other topics keep their nam
 
 For a single input file, specify an output file ending in `.mcap` or an output directory. For a directory of recordings, specify a separate output directory. Kappe skips existing files unless you pass `--overwrite=true`.
 
-> **Warning:** Always use different input and output files. With `--overwrite=true`, writing to the input file can destroy the original recording.
+With `--overwrite=true`, Kappe checks all output paths before conversion and stops if any output refers to an input recording.
 
 Run `kappe convert --help` for all options.
 

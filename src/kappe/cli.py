@@ -64,6 +64,11 @@ def convert_worker(arg: tuple[Path, Path, Settings, int]) -> None:
     logger.info('Done    %s', output_path)
 
 
+def _file_id(path: Path) -> tuple[int, int]:
+    stat = path.stat()
+    return stat.st_dev, stat.st_ino
+
+
 def convert_process(  # noqa: PLR0912
     config: Settings,
     input_path: Path | list[Path],
@@ -95,7 +100,14 @@ def convert_process(  # noqa: PLR0912
 
         return True
 
-    if not overwrite:
+    if overwrite:
+        # Check the entire batch before any worker can truncate another worker's input.
+        inputs = {_file_id(src): src for src, _, _, _ in tasks}
+        for _, dest, _, _ in tasks:
+            target = dest.resolve()
+            if target.exists() and (source := inputs.get(_file_id(target))) is not None:
+                raise SystemExit(f'Refusing to overwrite input {source} via {dest}')
+    else:
         tasks = list(filter(filter_tasks, tasks))
 
     if len(tasks) == 0:
