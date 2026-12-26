@@ -92,7 +92,9 @@ To update a recording in place, pass the same path twice:
 kappe convert --config config.yaml --overwrite=true ./input.mcap ./input.mcap
 ```
 
-Kappe writes each conversion to a temporary file in the destination directory, then atomically replaces the destination after the writer closes successfully. Allow enough free space for both recordings. If conversion fails, the original stays intact. In a batch, completed files remain converted even if a later file fails.
+Kappe writes to a temporary file in the destination directory and publishes it only after the writer closes successfully. For in-place conversion, the original stays intact until the new recording replaces it atomically. Allow space for both recordings.
+
+**With `--overwrite=true`, Kappe deletes a separate existing output before processing** to free disk space. If conversion then fails, the input remains intact but the previous output is gone. In a batch, completed files remain converted even if a later file fails.
 
 Run `kappe convert --help` for all options.
 

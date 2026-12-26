@@ -50,16 +50,17 @@ def test_in_place_conversion(recording: Path, destination: str):
 
 @pytest.mark.parametrize('destination', ['same', 'existing', 'new'])
 @pytest.mark.parametrize('failure', ['process_file', 'finish', 'replace'])
-def test_failed_conversion_leaves_files_unchanged(recording: Path, destination: str, failure: str):
+def test_failed_conversion_leaves_only_input(recording: Path, destination: str, failure: str):
     output = recording if destination == 'same' else recording.with_name('output.mcap')
     if destination == 'existing':
         output.write_bytes(b'previous output')
-    before = {path: path.read_bytes() for path in recording.parent.iterdir()}
+    original = recording.read_bytes()
     method = 'pathlib.Path.replace' if failure == 'replace' else f'kappe.cli.Converter.{failure}'
     with patch(method, side_effect=OSError('disk full')), pytest.raises(OSError, match='disk full'):
         KappeCLI().convert(recording, output, overwrite=True)
 
-    assert {path: path.read_bytes() for path in recording.parent.iterdir()} == before
+    assert list(recording.parent.iterdir()) == [recording]
+    assert recording.read_bytes() == original
 
 
 def test_read_error_does_not_replace_unindexed_input(recording: Path):
@@ -91,11 +92,45 @@ def test_batch_rejects_collision_before_writing(recording: Path):
 def test_overwrite_distinct_output(recording: Path):
     output = recording.with_name('output.mcap')
     output.write_bytes(b'old')
+    output.chmod(0o640)
     cli = KappeCLI()
     cli.convert(recording, output)
     assert output.read_bytes() == b'old'
     cli.convert(recording, output, overwrite=True)
     assert output.read_bytes().startswith(b'\x89MCAP')
+    assert output.stat().st_mode & 0o777 == 0o640
+
+
+def test_distinct_output_removed_before_processing(recording: Path):
+    output = recording.with_name('output.mcap')
+    output.write_bytes(b'previous output')
+
+    def check_output(_index: int) -> None:
+        assert not output.exists()
+        raise OSError('read failure')
+
+    with (
+        patch('kappe.cli.Converter.process_file', side_effect=check_output),
+        pytest.raises(OSError, match='read failure'),
+    ):
+        KappeCLI().convert(recording, output, overwrite=True)
+
+
+@pytest.mark.parametrize('link', ['symlink', 'hardlink'])
+def test_failed_overwrite_preserves_alias(recording: Path, link: str):
+    output = recording.with_name('alias.mcap')
+    if link == 'symlink':
+        output.symlink_to(recording)
+    else:
+        output.hardlink_to(recording)
+    original = recording.read_bytes()
+    with (
+        patch('kappe.cli.Converter.process_file', side_effect=OSError('read failure')),
+        pytest.raises(OSError, match='read failure'),
+    ):
+        KappeCLI().convert(recording, output, overwrite=True)
+    assert output.samefile(recording)
+    assert recording.read_bytes() == original
 
 
 def test_interrupted_conversion_preserves_input(recording: Path):
