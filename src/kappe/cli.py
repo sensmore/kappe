@@ -52,9 +52,6 @@ def convert_worker(arg: tuple[Path, Path, Settings, int]) -> None:
     conv = Converter(config, input_path, output_path)
     try:
         conv.process_file(tqdm_idx)
-    except KeyboardInterrupt:
-        logger.info('WORKER: Keyboard interrupt')
-        return
     except Exception:
         logger.exception('Failed to convert %s', input_path)
         raise
@@ -103,19 +100,14 @@ def convert_process(  # noqa: PLR0912
         return
 
     logger.info('Using %d threads', config.general.threads)
-    if config.general.threads == 0 or len(tasks) == 1:
-        for t in tasks:
-            convert_worker(t)
-    else:
-        pool = None
-        try:
+    try:
+        if config.general.threads == 0 or len(tasks) == 1:
+            for t in tasks:
+                convert_worker(t)
+        else:
             process_map(convert_worker, tasks, max_workers=min(config.general.threads, len(tasks)))
-        except KeyboardInterrupt:
-            logger.info('Keyboard interrupt')
-        finally:
-            if pool is not None:
-                pool.terminate()
-                pool.join()
+    except KeyboardInterrupt:
+        raise SystemExit(130) from None
 
 
 class KappeCLI:
@@ -244,14 +236,14 @@ class KappeCLI:
         output_path: Path = output
 
         if errors:
-            logger.error('Errors found, aborting')
-        else:
-            convert_process(
-                config,
-                input,
-                output_path,
-                overwrite=overwrite,
-            )
+            raise SystemExit(1)
+
+        convert_process(
+            config,
+            input,
+            output_path,
+            overwrite=overwrite,
+        )
 
     def cut(  # noqa: PLR0913
         self,
@@ -279,8 +271,9 @@ class KappeCLI:
         split_on_topic = None
 
         if output.exists() and not overwrite:
-            logger.error('Output folder already exists. Delete or use --overwrite=true.')
-            return
+            raise SystemExit('Output folder already exists. Delete or use --overwrite=true.')
+        if not mcap.is_file():
+            raise SystemExit(f'Input file does not exist: {mcap}')
 
         if topic is not None:
             split_on_topic = CutSplitOn(
