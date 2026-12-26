@@ -1,18 +1,18 @@
 # Kappe
 
-Kappe is an efficient data migration tool designed to seamlessly convert and split MCAP files.
+Kappe converts and splits MCAP recordings. You can rename topics, change timestamps, transform point clouds and convert ROS 1 messages to ROS 2.
 
 [![PyPI version](https://img.shields.io/pypi/v/kappe.svg)](https://pypi.python.org/pypi/kappe/)
 [![PyPI license](https://img.shields.io/pypi/l/kappe.svg)](https://pypi.python.org/pypi/kappe/)
 [![PyPI download month](https://img.shields.io/pypi/dm/kappe.svg)](https://pypi.python.org/pypi/kappe/)
 
 <details>
-<summary>Table of content</summary>
+<summary>Table of contents</summary>
 
-## Table of content
+## Table of contents
 
 - [Kappe](#kappe)
-  - [Table of content](#table-of-content)
+  - [Table of contents](#table-of-contents)
   - [Installation](#installation)
     - [Usage](#usage)
   - [Convert](#convert)
@@ -50,29 +50,21 @@ Kappe is an efficient data migration tool designed to seamlessly convert and spl
 
 ## Installation
 
+Kappe requires Python 3.11 or newer. If you use Python 3.10, install the last compatible release with `pip install kappe==0.25.1`.
+
+Install Kappe with pip or as a standalone tool with uv:
+
 ```sh
 pip install kappe
-```
-
-or
-
-```sh
+# Or use uv:
 uv tool install kappe
 ```
 
-or
-
-```sh
-uvx kappe
-```
+To try Kappe without installing it permanently, run `uvx kappe --help`.
 
 ### Usage
 
-Create a yaml config file containing the migrations you want to perform.
-
-Example:
-
-> config.yaml
+To rename the topic `/points` to `/sensor/points`, save this example as `config.yaml`:
 
 ```yaml
 topic:
@@ -80,17 +72,23 @@ topic:
     /points: /sensor/points
 ```
 
-Run the converter:
+Run the following command in the directory containing `config.yaml` and `input.mcap`:
 
-`kappe convert --config config.yaml ./input.mcap`
+```sh
+kappe convert --config config.yaml ./input.mcap ./output.mcap
+```
+
+The converted recording is written to `output.mcap`. Other topics keep their names.
 
 ## Convert
 
-`kappe convert [-h] [--config CONFIG] [--overwrite] input output`
+`kappe convert [--config CONFIG] [--overwrite=true] input output`
 
-For complete option details use `kappe convert --help`.
+For a single input file, specify an output file ending in `.mcap` or an output directory. For a directory of recordings, specify a separate output directory. Kappe skips existing files unless you pass `--overwrite=true`.
 
-Converts a single file or a directory of files to the MCAP format.
+> **Warning:** Always use different input and output files. With `--overwrite=true`, writing to the input file can destroy the original recording.
+
+Run `kappe convert --help` for all options.
 
 ### Topic
 
@@ -362,9 +360,12 @@ time_end:    1676549554.0
 
 Kappe can be extended with plugins, for example to compress images or update camera calibration. Source code for plugins can be found in [src/kappe/plugins/](./src/kappe/plugins/), additional plugins can be loaded from `./plugins`.
 
+For the image plugins, install Kappe with `pip install 'kappe[plugin_image]'` or `uv tool install 'kappe[plugin_image]'`.
+
 **Available built-in plugins:**
 
 - `image.CompressImage` - Compress RGB images to JPEG
+- `image.ReCompress` - Re-encode compressed images as JPEG at a different quality
 - `image.CropImage` - Crop images to specified bounds
 - `camera_info.UpdateCameraInfo` - Update camera calibration parameters
 - `camera_info.InsertCameraInfo` - Insert camera calibration from image topics
@@ -509,9 +510,9 @@ The config will be saved as an attachment named `convert_config.yaml`.
 
 ## Cut
 
-`kappe cut [-h] [--config CONFIG] [--overwrite] mcap [output]`
+`kappe cut [--config CONFIG] [--output DIRECTORY] [--overwrite=true] mcap`
 
-Cuts a mcap file into smaller mcaps, based on timestamp or topic.
+Split an MCAP file by time or topic. Choose a new output directory for each run. The default is `./output`. To reuse an existing directory, pass `--overwrite=true`.
 
 For complete option details use `kappe cut --help`.
 
@@ -519,8 +520,7 @@ When `keep_tf_tree` is set to `true` all splits will have the same `/tf_static` 
 
 ### Split on time
 
-The start and end times define the range to extract into each split file.
-They are specified in seconds which is compared against the log time (UNIX Timestamp).
+Save the following as `splits.yaml` and adjust the Unix timestamps (in seconds) to match your recording. Kappe reads the overall range by log time and uses publish time to assign messages to individual files.
 
 ```yaml
 keep_tf_tree: true
@@ -533,7 +533,7 @@ splits:
     name: end.mcap
 ```
 
-`kappe cut --config config.yaml ./input.mcap ./output_folder`
+`kappe cut --config splits.yaml --output ./output_folder ./input.mcap`
 
 Results in a folder with the following structure:
 
@@ -545,13 +545,14 @@ output_folder
 
 ### Split on topic
 
-Splits the mcap file into multiple files, every time a message on the topic `/marker` is read.
-The file will be split **before** the message is read.
-`debounce` is the time in seconds that the cutter will wait before splitting the file again, default is 0.
+Save this example as `markers.yaml`. Each message on `/marker` starts a new file with that message. Set `debounce` to ignore additional markers for a number of seconds after each split. The default is zero.
 
 ```yaml
 keep_tf_tree: true
-split_on_topic:
-  topic: "/marker"
-  debounce: 10
+topic: /marker
+debounce: 10
+```
+
+```sh
+kappe cut --config markers.yaml --output ./marker_splits ./input.mcap
 ```
