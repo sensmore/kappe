@@ -3,7 +3,7 @@ import time
 from collections.abc import Generator, Iterable
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, BinaryIO
 
 from mcap.records import Channel, Schema
 from mcap.well_known import Profile, SchemaEncoding
@@ -35,7 +35,13 @@ logger = logging.getLogger(__name__)
 
 class Converter:
     def __init__(
-        self, config: Settings, input_path: Path, output_path: Path, raw_config: str = ''
+        self,
+        config: Settings,
+        input_path: Path,
+        output_path: Path,
+        raw_config: str = '',
+        *,
+        output_stream: BinaryIO | None = None,
     ) -> None:
         self.config = config
         self.input_path = input_path
@@ -59,7 +65,9 @@ class Converter:
 
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
-        self.f_writer = output_path.open('wb')
+        # Never publish a partial recovery over an existing recording.
+        self.allow_partial = output_stream is None or not output_path.exists()
+        self.f_writer = output_stream if output_stream is not None else output_path.open('wb')
         self.writer = WrappedWriter(self.f_writer)
 
         self.summary: Summary | None = None
@@ -271,7 +279,7 @@ class Converter:
                 ):
                     yield WrappedDecodedMessage(schema, channel, message)
             except Exception as e:
-                if self.summary is None:
+                if self.summary is None and self.allow_partial:
                     logger.info('Unindex mcap file, stopped at first error: %s', e)
                 else:
                     raise

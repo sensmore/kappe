@@ -1,5 +1,7 @@
 import logging
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -49,19 +51,31 @@ def convert_worker(arg: tuple[Path, Path, Settings, int]) -> None:
     input_path, output_path, config, tqdm_idx = arg
 
     logger.info('Writing %s', output_path)
-    conv = Converter(config, input_path, output_path)
+    target = output_path.resolve()
+    if target.exists() and not target.is_file():
+        raise ValueError(f'Output must be a regular file: {output_path}')
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent, prefix='.kappe-') as tmp:
+        staged = Path(tmp) / 'output.mcap'
+        with staged.open('wb') as stream:
+            conv = Converter(config, input_path, output_path, output_stream=stream)
+            _process_recording(conv, tqdm_idx)
+
+        if target.exists():
+            shutil.copymode(target, staged)
+        staged.replace(target)
+
+    logger.info('Done    %s', output_path)
+
+
+def _process_recording(conv: Converter, tqdm_idx: int) -> None:
     try:
         conv.process_file(tqdm_idx)
-    except KeyboardInterrupt:
-        logger.info('WORKER: Keyboard interrupt')
-        return
     except Exception:
-        logger.exception('Failed to convert %s', input_path)
+        logger.exception('Failed to convert %s', conv.input_path)
         raise
     finally:
         conv.finish()
-
-    logger.info('Done    %s', output_path)
 
 
 def _file_id(path: Path) -> tuple[int, int]:
@@ -100,15 +114,19 @@ def convert_process(  # noqa: PLR0912
 
         return True
 
-    if overwrite:
-        # Check the entire batch before any worker can truncate another worker's input.
-        inputs = {_file_id(src): src for src, _, _, _ in tasks}
-        for _, dest, _, _ in tasks:
-            target = dest.resolve()
-            if target.exists() and (source := inputs.get(_file_id(target))) is not None:
-                raise SystemExit(f'Refusing to overwrite input {source} via {dest}')
-    else:
+    if not overwrite:
         tasks = list(filter(filter_tasks, tasks))
+    if len(tasks) > 1:
+        inputs = {_file_id(src): src for src, _, _, _ in tasks}
+        destinations = set()
+        for src, dest, _, _ in tasks:
+            target = dest.resolve()
+            if target in destinations:
+                raise SystemExit(f'Multiple inputs would write to {dest}')
+            destinations.add(target)
+            source = inputs.get(_file_id(target)) if target.exists() else None
+            if source is not None and source != src:
+                raise SystemExit(f'Refusing to overwrite input {source} via {dest}')
 
     if len(tasks) == 0:
         logger.info('No files to convert')
