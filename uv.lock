@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.12'",
@@ -623,15 +623,15 @@ wheels = [
 
 [[package]]
 name = "pointcloud2"
-version = "0.2.3"
+version = "0.7.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/0b/4f/550f7283f6205fe4adb63a430204d78d2196b4b93ff6528ff9d14787b936/pointcloud2-0.2.3.tar.gz", hash = "sha256:54d1031a5aabfc63c5d77a3f9b1ca92979864038156d4264329444fdefef3571", size = 6493, upload-time = "2025-07-06T21:12:25.343Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/83/fe/af24926e059899ca0e4c3bdac43ae50c0abecc7c480122598900df676d18/pointcloud2-0.7.0.tar.gz", hash = "sha256:9598342abf93bf9cec3bd040a8d494e0f2158e6a5136b953b541661924ac5bd5", size = 6666, upload-time = "2026-11-22T14:34:30.304Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b7/12/4b322d0fc8ec88966b232db3883d52fc5bb2c70ad691affa10f68d7ca000/pointcloud2-0.2.3-py3-none-any.whl", hash = "sha256:3f4de290981ac437528ef2ec4280a2048ec1641cfc8e437d8892882f7702ac10", size = 7324, upload-time = "2025-07-06T21:12:24.318Z" },
+    { url = "https://files.pythonhosted.org/packages/72/fa/eb63263a89b44dd2f65c46c0271d6bea79774fcffa841cc8f69c7520d24c/pointcloud2-0.7.0-py3-none-any.whl", hash = "sha256:576ba8319ae2e448226f906a2d325dacdbf02135fb7a97e02d0fde2812f0214b", size = 7893, upload-time = "2026-11-22T14:34:29.431Z" },
 ]
 
 [[package]]
@@ -966,7 +966,7 @@ resolution-markers = [
     "python_full_version < '3.12'",
 ]
 dependencies = [
-    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" } },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/7a/97/5a3609c4f8d58b039179648e62dd220f89864f56f7357f5d4f45c29eb2cc/scipy-1.17.1.tar.gz", hash = "sha256:95d8e012d8cb8816c226aef832200b1d45109ed4464303e997c5b13122b297c0", size = 30573822, upload-time = "2026-02-23T00:26:24.851Z" }
 wheels = [
@@ -1040,7 +1040,7 @@ resolution-markers = [
     "python_full_version >= '3.12'",
 ]
 dependencies = [
-    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" } },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/7e/74/66de6258867beb2ef08f35f9f2ac017a52cacd5081714d239ff1a442d458/scipy-1.18.1.tar.gz", hash = "sha256:52c4b7422442aba924d03ad4019852b08a92e64ea187b933135687bfe2747307", size = 30781235, upload-time = "2026-08-21T23:28:50.599Z" }
 wheels = [
