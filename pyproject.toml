@@ -32,11 +32,14 @@ dependencies = [
 
 [project.optional-dependencies]
 all = ["kappe[plugin_image, ros1]"]
-plugin_image = ["pillow>=8.0.0"]
+plugin_image = [
+    "pillow>=12.3.0; python_version < '3.11'",
+    "pillow>=13.0.0; python_version >= '3.11'",
+]
 ros1 = ["mcap-ros1-support>=0.6.0"]
 
 [dependency-groups]
-test = ["pytest-cov>=6.2.1", "pytest>=8.4.1", "kappe[all]", "scipy>=1.11.1"]
+test = ["pytest-cov>=6.2.1", "pytest>=9.0.3", "kappe[all]", "scipy>=1.11.1"]
 
 
 [project.urls]
